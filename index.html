@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#2f4a6d" />
+<title>计算机组成原理简答题</title>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <h1>计算机组成原理简答题</h1>
+      <p>作者：寒山雪</p>
+    </div>
+    <div class="quick">
+      <button class="btn primary" id="btnRedo">乱序重刷</button>
+      <button class="btn" id="btnSettings">API 设置</button>
+      <button class="btn ghost" id="btnExportWrong">导出错题</button>
+      <button class="btn ghost" id="btnExportAll">导出记录</button>
+      <label class="btn ghost" for="importFile" style="display:inline-flex;align-items:center">导入记录</label>
+      <input type="file" id="importFile" accept="application/json,.json" hidden />
+      <button class="btn ghost" id="btnOpenPasteImport" hidden>粘贴导入</button>
+      <button class="btn warn" id="btnReset">清空记录</button>
+    </div>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar panel">
+    <details id="filterDetails" open>
+      <summary>筛选与统计 <span class="chip" id="totalChip">0 题</span></summary>
+      <div class="form-grid">
+        <div class="field"><label for="modeSelect">练习范围</label>
+          <select id="modeSelect">
+            <option value="all">全部题目</option>
+            <option value="undone">未评分的题</option>
+            <option value="low">最近得分低于 6 分</option>
+            <option value="wrong">错题本</option>
+            <option value="fav">收藏题</option>
+          </select></div>
+        <div class="field"><label for="chapterSelect">章节</label><select id="chapterSelect"><option value="all">全部章节</option></select></div>
+        <div class="field"><label for="searchInput">关键词搜索</label><input id="searchInput" type="search" placeholder="如：Cache、DMA、微指令" /></div>
+        <div class="field"><label for="orderSelect">出题顺序</label>
+          <select id="orderSelect"><option value="sequential">顺序</option><option value="round">本轮乱序</option></select></div>
+        <div class="btn-row"><button class="btn primary" id="btnRedo2">乱序重刷</button><span class="chip" id="roundChip" style="align-self:center">未开始</span></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="num" id="statFiltered">0</div><div class="label">当前题数</div></div>
+        <div class="stat"><div class="num" id="statDone">0</div><div class="label">本轮已评分</div></div>
+        <div class="stat"><div class="num" id="statAvg">-</div><div class="label">本轮均分</div></div>
+        <div class="stat"><div class="num" id="statWrong">0</div><div class="label">错题本</div></div>
+        <div class="stat"><div class="num" id="statFav">0</div><div class="label">收藏</div></div>
+        <div class="stat"><div class="num" id="statPos">0/0</div><div class="label">当前位置</div></div>
+      </div>
+      <div class="note">每题满分 10 分。可以打字作答，也可以拍照上传手写作答。点“乱序重刷”会打乱题序，从第 1 题重新开始，并清空本轮的作答和评分显示；历史得分、错题本和收藏保留。AI 只依据本题参考答案、评分要点和课件原文片段评分，课件外的正确内容不加分也不扣分。得分低于 6 分自动进入错题本，之后得分达到 8 分自动移出。没有配置 API 时，可以点“看参考答案”自评。</div>
+    </details>
+  </aside>
+
+  <main class="main">
+    <section class="card panel" id="card">
+      <div class="meta-row">
+        <div class="chips" id="metaChips"></div>
+        <div class="progress-wrap">
+          <div class="progress-head"><span id="progressText">0 / 0</span><span id="progressPct">0%</span></div>
+          <div class="progress"><div id="progressBar"></div></div>
+        </div>
+      </div>
+      <h2 class="q-title" id="qTitle">正在加载题库...</h2>
+      <div class="q-prompt" id="qPrompt"></div>
+      <div class="tips" id="qTips"></div>
+      <textarea class="answer" id="answerInput" placeholder="在这里输入你的作答，也可以拍照上传手写作答。"></textarea>
+      <div class="upload">
+        <label class="btn" for="imgInput">拍照 / 选图片</label>
+        <input type="file" id="imgInput" accept="image/*" multiple hidden />
+        <span class="chip" id="imgCount">未添加图片</span>
+      </div>
+      <div class="thumbs" id="thumbs"></div>
+      <div class="action-bar">
+        <div>
+          <button class="btn" id="btnPrev">上一题</button>
+          <button class="btn primary" id="btnGrade">提交 AI 评分</button>
+          <button class="btn" id="btnReveal">看参考答案</button>
+          <button class="btn" id="btnNext">下一题</button>
+        </div>
+        <div>
+          <button class="btn" id="btnFav">收藏</button>
+          <button class="btn" id="btnWrong">加入错题</button>
+          <button class="btn" id="btnClear">清空作答</button>
+        </div>
+      </div>
+      <div class="self-rate" id="selfRate">自评掌握程度：
+        <button class="btn" data-s="weak">不会</button><button class="btn" data-s="vague">模糊</button><button class="btn" data-s="ok">基本会</button><button class="btn" data-s="good">熟练</button>
+      </div>
+      <div class="box result" id="resultBox"></div>
+      <div class="box" id="refBox"></div>
+    </section>
+    <section class="nav panel">
+      <div class="nav-head"><strong>题号导航</strong><span class="chip" id="navHint">点击跳转</span></div>
+      <div class="grid" id="grid"></div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-back" id="modalBack">
+  <div class="modal panel">
+    <h2>API 设置</h2>
+    <div class="note">设置只保存在本机浏览器里，不会写进这个 HTML 文件，把文件发给别人不会泄露你的 Key。DeepSeek 默认模型 deepseek-flash 支持图片输入；如果改用其他服务，只要接口兼容 OpenAI 的 /chat/completions 格式即可。</div>
+    <div class="form-grid">
+      <div class="field"><label for="setKey">API Key</label><input type="password" id="setKey" placeholder="sk-..." autocomplete="off" /></div>
+      <div class="field"><label for="setBase">接口地址（Base URL）</label><input type="text" id="setBase" placeholder="https://api.deepseek.com" /></div>
+      <div class="field"><label for="setModel">模型名</label><input type="text" id="setModel" placeholder="deepseek-flash" /></div>
+      <div class="field"><label for="setTemp">temperature（建议 0～0.3，评分更稳定）</label><input type="number" id="setTemp" step="0.1" min="0" max="1.5" /></div>
+      <div class="field"><label for="setTimeout">超时（秒）</label><input type="number" id="setTimeout" step="10" min="20" max="600" /></div>
+      <label class="note" style="display:flex;gap:8px;align-items:center;border-style:solid"><input type="checkbox" id="setJson" /> 使用 JSON 输出模式（response_format）。若接口报错会自动去掉重试。</label>
+    </div>
+    <div class="btn-row" style="margin-top:12px">
+      <button class="btn primary" id="btnSaveSettings">保存</button>
+      <button class="btn" id="btnTest">测试连接</button>
+      <button class="btn warn" id="btnClearKey">清除 Key</button>
+      <button class="btn ghost" id="btnCloseSettings">关闭</button>
+    </div>
+    <div class="status-line" id="testStatus"></div>
+    <details class="help">
+      <summary>测试连接报 “Failed to fetch / CORS” 怎么办？</summary>
+      <p class="note" style="margin-top:8px">这说明浏览器不允许网页直接访问该接口（跨域限制）。可以在 Cloudflare 免费部署一个中转 Worker：登录 Cloudflare → Workers &amp; Pages → 创建 Worker → 粘贴下面代码 → 部署，然后把上面的“接口地址”改成 Worker 的网址（如 https://xxx.workers.dev）。Key 仍由网页发送，Worker 只做转发。</p>
+      <pre class="code" id="workerCode"></pre>
+      <button class="btn" id="btnCopyWorker">复制代码</button>
+    </details>
+  </div>
+</div>
+<div class="modal-back" id="exportBack">
+  <div class="modal panel">
+    <h2 id="exportTitle">导出</h2>
+    <div class="note">点“复制全部”后粘贴到微信、备忘录等地方保存。恢复记录时，把之前导出的记录内容粘贴到文本框，再点“从文本导入”。</div>
+    <textarea class="answer" id="exportText" style="margin-top:10px;min-height:260px;font-size:13px"></textarea>
+    <div class="btn-row" style="margin-top:12px">
+      <button class="btn primary" id="btnCopyExport">复制全部</button>
+      <button class="btn" id="btnPasteImport">从文本导入</button>
+      <button class="btn ghost" id="btnCloseExport">关闭</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "appId": "com.hanshanxue.jizuquiz",
+  "appName": "计组简答题",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}
